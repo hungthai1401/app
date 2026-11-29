@@ -13,14 +13,13 @@ The source lives in a private repository. This one holds the release workflow, t
 ## What's new
 
 <!-- changelog:start -->
-### v0.18.1-1 (2026-11-28)
+### v0.18.1-2 (2026-11-29)
 
-Moves to [Paseo 0.18.1](https://github.com/getpaseo/paseo/releases/tag/v0.18.1) from 0.18.0. Upstream's own changes are in its release notes.
+Based on [Paseo 0.18.1](https://github.com/getpaseo/paseo/releases/tag/v0.18.1).
 
 #### Added
 
-- **Jagentdesk:** Port v0.12.2 browser, bot and background work changes
-- Port JAgentDesk 0.12.3 notification feed, background work sources and fixes
+- **Port:** Port JAgentDesk 0.12.4 activity, host stats, worktrees and remote tabs
 
 Older builds: [CHANGELOG.md](CHANGELOG.md).
 <!-- changelog:end -->
