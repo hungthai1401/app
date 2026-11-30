@@ -126,8 +126,21 @@ jobs:
           if (base) {
             const root = JSON.parse(fs.readFileSync("package.json", "utf8"));
             const manifests = ["package.json", ...root.workspaces.map((w) => `${w}/package.json`)];
+            // Upstream keeps some workspaces on their own semver (@getpaseo/workflows ships
+            // 0.1.0 inside v0.18.2). Read that list from the source so the check follows it.
+            const independent = new Set();
+            const syncScript = "scripts/sync-workspace-versions.mjs";
+            if (fs.existsSync(syncScript)) {
+              const listed = fs
+                .readFileSync(syncScript, "utf8")
+                .match(/INDEPENDENT_VERSION_WORKSPACES\s*=\s*new Set\(\[([^\]]*)\]\)/);
+              for (const quoted of listed?.[1].match(/"[^"]+"/g) ?? []) {
+                independent.add(JSON.parse(quoted));
+              }
+            }
             for (const file of manifests) {
-              const { version } = JSON.parse(fs.readFileSync(file, "utf8"));
+              const { name, version } = JSON.parse(fs.readFileSync(file, "utf8"));
+              if (independent.has(name)) continue;
               if (version !== base) {
                 throw new Error(`${file} is ${version}; ${tag} expects ${base}`);
               }
