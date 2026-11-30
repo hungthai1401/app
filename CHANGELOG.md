@@ -4,6 +4,15 @@ Every fork build, newest first. Each entry lists what the fork added on top of t
 upstream [Paseo](https://github.com/getpaseo/paseo) release it is based on. The release
 workflow writes this file; see [scripts/changelog.mjs](scripts/changelog.mjs).
 
+<!-- release:v0.18.1-3 -->
+## v0.18.1-3 (2026-11-30)
+
+Based on [Paseo 0.18.1](https://github.com/getpaseo/paseo/releases/tag/v0.18.1).
+
+### Added
+
+- **DevOps:** Port the Sentry tool from JAD v0.12.5
+
 <!-- release:v0.18.1-2 -->
 ## v0.18.1-2 (2026-11-29)
 

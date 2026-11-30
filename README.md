@@ -13,13 +13,13 @@ The source lives in a private repository. This one holds the release workflow, t
 ## What's new
 
 <!-- changelog:start -->
-### v0.18.1-2 (2026-11-29)
+### v0.18.1-3 (2026-11-30)
 
 Based on [Paseo 0.18.1](https://github.com/getpaseo/paseo/releases/tag/v0.18.1).
 
 #### Added
 
-- **Port:** Port JAgentDesk 0.12.4 activity, host stats, worktrees and remote tabs
+- **DevOps:** Port the Sentry tool from JAD v0.12.5
 
 Older builds: [CHANGELOG.md](CHANGELOG.md).
 <!-- changelog:end -->
