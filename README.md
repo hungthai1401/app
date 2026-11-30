@@ -13,13 +13,14 @@ The source lives in a private repository. This one holds the release workflow, t
 ## What's new
 
 <!-- changelog:start -->
-### v0.18.1-3 (2026-11-30)
+### v0.18.2-1 (2026-11-30)
 
-Based on [Paseo 0.18.1](https://github.com/getpaseo/paseo/releases/tag/v0.18.1).
+Moves to [Paseo 0.18.2](https://github.com/getpaseo/paseo/releases/tag/v0.18.2) from 0.18.1. Upstream's own changes are in its release notes.
 
 #### Added
 
-- **DevOps:** Port the Sentry tool from JAD v0.12.5
+- **Memory:** Add a native memory backend next to agent memory
+- **Port:** JAgentDesk 0.12.6 progress board, detached processes and browser back/reload
 
 Older builds: [CHANGELOG.md](CHANGELOG.md).
 <!-- changelog:end -->
