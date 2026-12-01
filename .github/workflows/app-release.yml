@@ -923,9 +923,15 @@ jobs:
       - name: Collect the artifacts
         id: dist
         shell: bash
+        env:
+          TARGET_NAME: ${{ matrix.target.name }}
         run: |
           set -euo pipefail
           mkdir -p dist
+          # macOS and Windows both build Paseo-<version>-<arch>.zip, and the release upload
+          # uses --clobber, so the slice that finished last replaced the other one. A zip
+          # gets the OS before its arch: Paseo-<version>-macos-arm64.zip, -windows-x64.zip.
+          os="${TARGET_NAME%%-*}"
           # Skip *.yml. Those are the electron-updater manifests, and they resolve against
           # getpaseo/paseo, so publishing them would point fork users at upstream binaries.
           found=0
@@ -934,7 +940,11 @@ jobs:
               *.yml | *.yaml) continue ;;
             esac
             [ -f "$file" ] || continue
-            cp "$file" dist/
+            name="$(basename "$file")"
+            case "$name" in
+              *.zip | *.zip.blockmap) name="${name%-*}-${os}-${name##*-}" ;;
+            esac
+            cp "$file" "dist/$name"
             found=1
           done
           if [ "$found" -eq 0 ]; then

@@ -263,8 +263,8 @@ Grab the file for your platform from the [latest release](https://github.com/hun
 
 | Platform | File |
 | --- | --- |
-| macOS | `Paseo-<version>-arm64.dmg` (Apple silicon) or `-x64.dmg` (Intel) |
-| Windows | `Paseo-<version>-x64.exe` or `-arm64.exe` (installer), or the `.zip` |
+| macOS | `Paseo-<version>-arm64.dmg` (Apple silicon) or `-x64.dmg` (Intel), or `Paseo-<version>-macos-<arch>.zip` |
+| Windows | `Paseo-<version>-x64.exe` or `-arm64.exe` (installer), or `Paseo-<version>-windows-<arch>.zip` |
 | Linux | AppImage, `.deb`, `.rpm` or `.tar.gz`, for x64 and arm64 |
 | Android | `Paseo-<version>.apk` (arm64) |
 | iOS | `Paseo-<version>.ipa` (unsigned) |
@@ -326,7 +326,7 @@ gh workflow run app-release.yml --repo hungthai1401/app -f ref=v0.15.2-1 -f plat
 
 `all` builds the IPA, the arm64 APK, and desktop builds for macOS, Linux and Windows, each as x64 and arm64. Windows x64 runs on `windows-2022` and arm64 on `windows-11-arm`. iOS runs on `macos-26` with Xcode 26.4 or later.
 
-Files are named `Paseo-<version>-<arch>.<ext>`, for example `Paseo-0.15.2-1-arm64.dmg`. The APK and IPA have no arch. `deb`, `rpm` and AppImage keep their format's own arch names (`amd64`, `arm64`, `x86_64`, `aarch64`).
+Files are named `Paseo-<version>-<arch>.<ext>`, for example `Paseo-0.15.2-1-arm64.dmg`. A zip has the OS before its arch, `Paseo-0.15.2-1-macos-arm64.zip` and `-windows-x64.zip`, because macOS and Windows both build one. The APK and IPA have no arch. `deb`, `rpm` and AppImage keep their format's own arch names (`amd64`, `arm64`, `x86_64`, `aarch64`).
 
 ### Secrets
 
