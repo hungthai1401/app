@@ -4,6 +4,23 @@ Every fork build, newest first. Each entry lists what the fork added on top of t
 upstream [Paseo](https://github.com/getpaseo/paseo) release it is based on. The release
 workflow writes this file; see [scripts/changelog.mjs](scripts/changelog.mjs).
 
+<!-- release:v0.18.2-2 -->
+## v0.18.2-2 (2026-12-01)
+
+Based on [Paseo 0.18.2](https://github.com/getpaseo/paseo/releases/tag/v0.18.2).
+
+### Added
+
+- **Browser tools:** Open agent shell pages in a paseo tab
+- **Agent:** Port tool catalog cache and detached stop all from JAgentDesk
+
+### Fixed
+
+- **Composer:** Show model dialog settings only inside the selected provider
+- **Browser tools:** Stop steering agents to the headless browser
+- **Devices:** Port iPhone WDA, 30 fps and Back fixes from JAD v0.12.8
+- **Devices:** Port chat sync and WebDriverAgent signing fixes from JAD v0.12.9
+
 <!-- release:v0.18.2-1 -->
 ## v0.18.2-1 (2026-11-30)
 
