@@ -13,21 +13,13 @@ The source lives in a private repository. This one holds the release workflow, t
 ## What's new
 
 <!-- changelog:start -->
-### v0.18.2-2 (2026-12-01)
+### v0.18.2-3 (2026-12-02)
 
 Based on [Paseo 0.18.2](https://github.com/getpaseo/paseo/releases/tag/v0.18.2).
 
 #### Added
 
-- **Browser tools:** Open agent shell pages in a paseo tab
-- **Agent:** Port tool catalog cache and detached stop all from JAgentDesk
-
-#### Fixed
-
-- **Composer:** Show model dialog settings only inside the selected provider
-- **Browser tools:** Stop steering agents to the headless browser
-- **Devices:** Port iPhone WDA, 30 fps and Back fixes from JAD v0.12.8
-- **Devices:** Port chat sync and WebDriverAgent signing fixes from JAD v0.12.9
+- **MCP registry:** Run MCP servers in the daemon for every agent
 
 Older builds: [CHANGELOG.md](CHANGELOG.md).
 <!-- changelog:end -->
