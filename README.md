@@ -13,13 +13,17 @@ The source lives in a private repository. This one holds the release workflow, t
 ## What's new
 
 <!-- changelog:start -->
-### v0.18.2-3 (2026-12-02)
+### v0.18.2-4 (2026-12-02)
 
 Based on [Paseo 0.18.2](https://github.com/getpaseo/paseo/releases/tag/v0.18.2).
 
 #### Added
 
-- **MCP registry:** Run MCP servers in the daemon for every agent
+- **Insights:** Port jagentdesk usage history, insights page and usage fixes
+
+#### Improved
+
+- **Port:** Bring over JAgentDesk v0.12.10 startup and idle memory work
 
 Older builds: [CHANGELOG.md](CHANGELOG.md).
 <!-- changelog:end -->
