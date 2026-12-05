@@ -4,6 +4,16 @@ Every fork build, newest first. Each entry lists what the fork added on top of t
 upstream [Paseo](https://github.com/getpaseo/paseo) release it is based on. The release
 workflow writes this file; see [scripts/changelog.mjs](scripts/changelog.mjs).
 
+<!-- release:v0.19.1-1 -->
+## v0.19.1-1 (2026-12-05)
+
+Moves to [Paseo 0.19.1](https://github.com/getpaseo/paseo/releases/tag/v0.19.1) from 0.18.2. Upstream's own changes are in its release notes.
+
+### Added
+
+- **Highlight:** Bump @pierre/highlights to 0.6.0 and @pierre/diffs to 1.7.2
+- **Port:** Merge upstream Paseo v0.19.1 and port JAgentDesk 0.12.11
+
 <!-- release:v0.18.2-4 -->
 ## v0.18.2-4 (2026-12-02)
 
