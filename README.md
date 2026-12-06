@@ -13,14 +13,17 @@ The source lives in a private repository. This one holds the release workflow, t
 ## What's new
 
 <!-- changelog:start -->
-### v0.19.1-1 (2026-12-05)
+### v0.19.2-1 (2026-12-06)
 
-Moves to [Paseo 0.19.1](https://github.com/getpaseo/paseo/releases/tag/v0.19.1) from 0.18.2. Upstream's own changes are in its release notes.
+Moves to [Paseo 0.19.2](https://github.com/getpaseo/paseo/releases/tag/v0.19.2) from 0.19.1. Upstream's own changes are in its release notes.
 
 #### Added
 
-- **Highlight:** Bump @pierre/highlights to 0.6.0 and @pierre/diffs to 1.7.2
-- **Port:** Merge upstream Paseo v0.19.1 and port JAgentDesk 0.12.11
+- **Design:** Replace design > figma with figcraft
+
+#### Improved
+
+- **Port:** Port the JAgentDesk 0.12.11 performance round
 
 Older builds: [CHANGELOG.md](CHANGELOG.md).
 <!-- changelog:end -->
