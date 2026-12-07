@@ -13,17 +13,13 @@ The source lives in a private repository. This one holds the release workflow, t
 ## What's new
 
 <!-- changelog:start -->
-### v0.19.2-1 (2026-12-06)
+### v0.19.3-1 (2026-12-07)
 
-Moves to [Paseo 0.19.2](https://github.com/getpaseo/paseo/releases/tag/v0.19.2) from 0.19.1. Upstream's own changes are in its release notes.
+Moves to [Paseo 0.19.3](https://github.com/getpaseo/paseo/releases/tag/v0.19.3) from 0.19.2. Upstream's own changes are in its release notes.
 
-#### Added
+#### Fixed
 
-- **Design:** Replace design > figma with figcraft
-
-#### Improved
-
-- **Port:** Port the JAgentDesk 0.12.11 performance round
+- **Server:** Port JAgentDesk v0.12.13 OpenCode and Codex fixes
 
 Older builds: [CHANGELOG.md](CHANGELOG.md).
 <!-- changelog:end -->
