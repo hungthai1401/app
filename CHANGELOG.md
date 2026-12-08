@@ -4,6 +4,15 @@ Every fork build, newest first. Each entry lists what the fork added on top of t
 upstream [Paseo](https://github.com/getpaseo/paseo) release it is based on. The release
 workflow writes this file; see [scripts/changelog.mjs](scripts/changelog.mjs).
 
+<!-- release:v0.20.2-1 -->
+## v0.20.2-1 (2026-12-09)
+
+Moves to [Paseo 0.20.2](https://github.com/getpaseo/paseo/releases/tag/v0.20.2) from 0.19.3. Upstream's own changes are in its release notes.
+
+### Added
+
+- **Jad:** Port JAgentDesk v0.12.14 host stats, idle, FigCraft removal and offline outbox
+
 <!-- release:v0.19.3-1 -->
 ## v0.19.3-1 (2026-12-07)
 
