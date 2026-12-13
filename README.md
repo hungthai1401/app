@@ -13,13 +13,11 @@ The source lives in a private repository. This one holds the release workflow, t
 ## What's new
 
 <!-- changelog:start -->
-### v0.21.1-1 (2026-12-12)
+### v0.21.2-1 (2026-12-13)
 
-Moves to [Paseo 0.21.1](https://github.com/getpaseo/paseo/releases/tag/v0.21.1) from 0.21.0. Upstream's own changes are in its release notes.
+Moves to [Paseo 0.21.2](https://github.com/getpaseo/paseo/releases/tag/v0.21.2) from 0.21.1. Upstream's own changes are in its release notes.
 
-#### Fixed
-
-- **App:** Rebuild phone chrome on the upstream drawer and theme font ramp
+No fork changes beyond the upstream update and the build pipeline.
 
 Older builds: [CHANGELOG.md](CHANGELOG.md).
 <!-- changelog:end -->
