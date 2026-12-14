@@ -13,11 +13,17 @@ The source lives in a private repository. This one holds the release workflow, t
 ## What's new
 
 <!-- changelog:start -->
-### v0.21.2-1 (2026-12-13)
+### v0.21.3-1 (2026-12-14)
 
-Moves to [Paseo 0.21.2](https://github.com/getpaseo/paseo/releases/tag/v0.21.2) from 0.21.1. Upstream's own changes are in its release notes.
+Moves to [Paseo 0.21.3](https://github.com/getpaseo/paseo/releases/tag/v0.21.3) from 0.21.2. Upstream's own changes are in its release notes.
 
-No fork changes beyond the upstream update and the build pipeline.
+#### Added
+
+- **Vault:** Add read-only Bitwarden hosts
+
+#### Fixed
+
+- **Tool calls:** Restore category colours on run rows
 
 Older builds: [CHANGELOG.md](CHANGELOG.md).
 <!-- changelog:end -->
