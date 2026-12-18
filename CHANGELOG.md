@@ -4,6 +4,20 @@ Every fork build, newest first. Each entry lists what the fork added on top of t
 upstream [Paseo](https://github.com/getpaseo/paseo) release it is based on. The release
 workflow writes this file; see [scripts/changelog.mjs](scripts/changelog.mjs).
 
+<!-- release:v0.21.6-1 -->
+## v0.21.6-1 (2026-12-18)
+
+Moves to [Paseo 0.21.6](https://github.com/getpaseo/paseo/releases/tag/v0.21.6) from 0.21.5. Upstream's own changes are in its release notes.
+
+### Added
+
+- **Vault:** Edit and log in bitwarden hosts again
+
+### Fixed
+
+- **Secret request:** Show why a Bitwarden host lists no folders
+- **Vault:** Log a logged-out Bitwarden host back in from Unlock
+
 <!-- release:v0.21.5-1 -->
 ## v0.21.5-1 (2026-12-16)
 

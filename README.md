@@ -13,11 +13,18 @@ The source lives in a private repository. This one holds the release workflow, t
 ## What's new
 
 <!-- changelog:start -->
-### v0.21.5-1 (2026-12-16)
+### v0.21.6-1 (2026-12-18)
 
-Moves to [Paseo 0.21.5](https://github.com/getpaseo/paseo/releases/tag/v0.21.5) from 0.21.3. Upstream's own changes are in its release notes.
+Moves to [Paseo 0.21.6](https://github.com/getpaseo/paseo/releases/tag/v0.21.6) from 0.21.5. Upstream's own changes are in its release notes.
 
-No fork changes beyond the upstream update and the build pipeline.
+#### Added
+
+- **Vault:** Edit and log in bitwarden hosts again
+
+#### Fixed
+
+- **Secret request:** Show why a Bitwarden host lists no folders
+- **Vault:** Log a logged-out Bitwarden host back in from Unlock
 
 Older builds: [CHANGELOG.md](CHANGELOG.md).
 <!-- changelog:end -->
