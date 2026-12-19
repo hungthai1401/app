@@ -4,6 +4,16 @@ Every fork build, newest first. Each entry lists what the fork added on top of t
 upstream [Paseo](https://github.com/getpaseo/paseo) release it is based on. The release
 workflow writes this file; see [scripts/changelog.mjs](scripts/changelog.mjs).
 
+<!-- release:v0.22.0-1 -->
+## v0.22.0-1 (2026-12-19)
+
+Moves to [Paseo 0.22.0](https://github.com/getpaseo/paseo/releases/tag/v0.22.0) from 0.21.6. Upstream's own changes are in its release notes.
+
+### Fixed
+
+- **Orchestration:** Give lead and peer staffing the agent subscriptions it asks for
+- **App:** Shrink the workspace header orchestration button to an icon
+
 <!-- release:v0.21.6-1 -->
 ## v0.21.6-1 (2026-12-18)
 
