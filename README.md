@@ -13,14 +13,13 @@ The source lives in a private repository. This one holds the release workflow, t
 ## What's new
 
 <!-- changelog:start -->
-### v0.22.0-1 (2026-12-19)
+### v0.22.1-1 (2026-12-20)
 
-Moves to [Paseo 0.22.0](https://github.com/getpaseo/paseo/releases/tag/v0.22.0) from 0.21.6. Upstream's own changes are in its release notes.
+Moves to [Paseo 0.22.1](https://github.com/getpaseo/paseo/releases/tag/v0.22.1) from 0.22.0. Upstream's own changes are in its release notes.
 
-#### Fixed
+#### Added
 
-- **Orchestration:** Give lead and peer staffing the agent subscriptions it asks for
-- **App:** Shrink the workspace header orchestration button to an icon
+- **Secret request:** Add a secret to a message from the composer
 
 Older builds: [CHANGELOG.md](CHANGELOG.md).
 <!-- changelog:end -->
