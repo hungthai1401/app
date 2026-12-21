@@ -13,17 +13,13 @@ The source lives in a private repository. This one holds the release workflow, t
 ## What's new
 
 <!-- changelog:start -->
-### v0.22.1-2 (2026-12-21)
+### v0.22.2-1 (2026-12-22)
 
-Based on [Paseo 0.22.1](https://github.com/getpaseo/paseo/releases/tag/v0.22.1).
-
-#### Added
-
-- **Composer:** Add Secret from Vault and Reference an agent to the Add menu
+Moves to [Paseo 0.22.2](https://github.com/getpaseo/paseo/releases/tag/v0.22.2) from 0.22.1. Upstream's own changes are in its release notes.
 
 #### Fixed
 
-- **Sideload:** Get Apple ID sign-in past GSA and anisette refusals
+- **Sidebar:** Keep the No project group when its workspaces are pinned
 
 Older builds: [CHANGELOG.md](CHANGELOG.md).
 <!-- changelog:end -->

@@ -4,6 +4,15 @@ Every fork build, newest first. Each entry lists what the fork added on top of t
 upstream [Paseo](https://github.com/getpaseo/paseo) release it is based on. The release
 workflow writes this file; see [scripts/changelog.mjs](scripts/changelog.mjs).
 
+<!-- release:v0.22.2-1 -->
+## v0.22.2-1 (2026-12-22)
+
+Moves to [Paseo 0.22.2](https://github.com/getpaseo/paseo/releases/tag/v0.22.2) from 0.22.1. Upstream's own changes are in its release notes.
+
+### Fixed
+
+- **Sidebar:** Keep the No project group when its workspaces are pinned
+
 <!-- release:v0.22.1-2 -->
 ## v0.22.1-2 (2026-12-21)
 
