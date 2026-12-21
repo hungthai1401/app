@@ -4,6 +4,19 @@ Every fork build, newest first. Each entry lists what the fork added on top of t
 upstream [Paseo](https://github.com/getpaseo/paseo) release it is based on. The release
 workflow writes this file; see [scripts/changelog.mjs](scripts/changelog.mjs).
 
+<!-- release:v0.22.1-2 -->
+## v0.22.1-2 (2026-12-21)
+
+Based on [Paseo 0.22.1](https://github.com/getpaseo/paseo/releases/tag/v0.22.1).
+
+### Added
+
+- **Composer:** Add Secret from Vault and Reference an agent to the Add menu
+
+### Fixed
+
+- **Sideload:** Get Apple ID sign-in past GSA and anisette refusals
+
 <!-- release:v0.22.1-1 -->
 ## v0.22.1-1 (2026-12-20)
 
