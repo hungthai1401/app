@@ -4,6 +4,21 @@ Every fork build, newest first. Each entry lists what the fork added on top of t
 upstream [Paseo](https://github.com/getpaseo/paseo) release it is based on. The release
 workflow writes this file; see [scripts/changelog.mjs](scripts/changelog.mjs).
 
+<!-- release:v0.22.3-2 -->
+## v0.22.3-2 (2026-12-22)
+
+Based on [Paseo 0.22.3](https://github.com/getpaseo/paseo/releases/tag/v0.22.3).
+
+### Added
+
+- **Port:** Port JAD 0.14.0 crash fixes, agent guards and Claude force stop
+- **Auto update:** Update the desktop app from the fork's releases
+- **Sideload:** Install on iPhones over the tailnet and replace go-ios
+
+### Fixed
+
+- **Composer:** Merge the secret menu items and offer them on new workspace
+
 <!-- release:v0.22.3-1 -->
 ## v0.22.3-1 (2026-12-22)
 

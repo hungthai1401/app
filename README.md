@@ -13,17 +13,19 @@ The source lives in a private repository. This one holds the release workflow, t
 ## What's new
 
 <!-- changelog:start -->
-### v0.22.3-1 (2026-12-22)
+### v0.22.3-2 (2026-12-22)
 
-Moves to [Paseo 0.22.3](https://github.com/getpaseo/paseo/releases/tag/v0.22.3) from 0.22.2. Upstream's own changes are in its release notes.
+Based on [Paseo 0.22.3](https://github.com/getpaseo/paseo/releases/tag/v0.22.3).
 
 #### Added
 
-- **Sidebar:** Add No project to the project filter
+- **Port:** Port JAD 0.14.0 crash fixes, agent guards and Claude force stop
+- **Auto update:** Update the desktop app from the fork's releases
+- **Sideload:** Install on iPhones over the tailnet and replace go-ios
 
 #### Fixed
 
-- **GitLab:** Accept null references from glab and add the paseo-forge prompt block
+- **Composer:** Merge the secret menu items and offer them on new workspace
 
 Older builds: [CHANGELOG.md](CHANGELOG.md).
 <!-- changelog:end -->
