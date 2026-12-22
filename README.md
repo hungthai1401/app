@@ -13,13 +13,17 @@ The source lives in a private repository. This one holds the release workflow, t
 ## What's new
 
 <!-- changelog:start -->
-### v0.22.2-1 (2026-12-22)
+### v0.22.3-1 (2026-12-22)
 
-Moves to [Paseo 0.22.2](https://github.com/getpaseo/paseo/releases/tag/v0.22.2) from 0.22.1. Upstream's own changes are in its release notes.
+Moves to [Paseo 0.22.3](https://github.com/getpaseo/paseo/releases/tag/v0.22.3) from 0.22.2. Upstream's own changes are in its release notes.
+
+#### Added
+
+- **Sidebar:** Add No project to the project filter
 
 #### Fixed
 
-- **Sidebar:** Keep the No project group when its workspaces are pinned
+- **GitLab:** Accept null references from glab and add the paseo-forge prompt block
 
 Older builds: [CHANGELOG.md](CHANGELOG.md).
 <!-- changelog:end -->
