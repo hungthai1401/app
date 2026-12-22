@@ -274,13 +274,13 @@ Grab the file for your platform from the [latest release](https://github.com/hun
 
 ### Desktop
 
-The desktop app runs the daemon for you. On macOS, Gatekeeper refuses the first launch of an unsigned app. Clear the quarantine flag after you drag the app to Applications:
+The desktop app runs the daemon for you. On macOS, Gatekeeper refuses the first launch of an unsigned app that a browser downloaded. Clear the quarantine flag once, after you drag the app to Applications:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Paseo.app
 ```
 
-In-app updates are off in fork builds, because the updater points at upstream. Download the next release from this page by hand.
+After that the app updates itself from this page. Settings > About has the update mode and a check button. The Windows zip and the Linux tar.gz do not update themselves, and neither does any build up to v0.22.3-1: replace those by hand once.
 
 ### Android
 
@@ -329,7 +329,7 @@ gh workflow run app-release.yml --repo hungthai1401/app -f ref=v0.15.2-1 -f plat
 
 `all` builds the IPA, the arm64 APK, and desktop builds for macOS, Linux and Windows, each as x64 and arm64. Windows x64 runs on `windows-2022` and arm64 on `windows-11-arm`. iOS runs on `macos-26` with Xcode 26.4 or later.
 
-Files are named `Paseo-<version>-<arch>.<ext>`, for example `Paseo-0.15.2-1-arm64.dmg`. A zip has the OS before its arch, `Paseo-0.15.2-1-macos-arm64.zip` and `-windows-x64.zip`, because macOS and Windows both build one. The APK and IPA have no arch. `deb`, `rpm` and AppImage keep their format's own arch names (`amd64`, `arm64`, `x86_64`, `aarch64`).
+Files are named `Paseo-<version>-<arch>.<ext>`, for example `Paseo-0.15.2-1-arm64.dmg`. A zip has the OS before its arch, `Paseo-0.15.2-1-macos-arm64.zip` and `-windows-x64.zip`, because macOS and Windows both build one. The APK and IPA have no arch. `deb`, `rpm` and AppImage keep their format's own arch names (`amd64`, `arm64`, `x86_64`, `aarch64`). The AppImage has no version in its name, `Paseo-x86_64.AppImage`, so an update replaces the file in place.
 
 ### Secrets
 

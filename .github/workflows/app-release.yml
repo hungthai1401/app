@@ -272,9 +272,9 @@ jobs:
               echo '```'
               echo "xattr -dr com.apple.quarantine /Applications/Paseo.app"
               echo '```'
-              echo "In-app updates are off in fork builds -- the updater manifest points at"
-              echo "getpaseo/paseo, so it is deliberately not published here. Grab the next tag"
-              echo "from this releases page by hand."
+              echo "You need that once, for the copy your browser downloaded. After that the app"
+              echo "updates itself from this page: Settings > About. The zip and tar.gz builds"
+              echo "for Windows and Linux do not; install the exe, AppImage, deb, or rpm for that."
             fi
           } > notes.md
 
@@ -714,8 +714,8 @@ jobs:
     timeout-minutes: 90
     env:
       RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
-      # No GH_TOKEN on the build step: electron-builder.yml points `publish` at
-      # getpaseo/paseo, and without a token it cannot go asking upstream about releases.
+      # No GH_TOKEN on the build step: electron-builder.yml has a `publish` target, and
+      # this workflow uploads the files itself.
       EP_GH_IGNORE_TIME: "true"
       # Stops electron-builder hunting the keychain for a Developer ID that is not there.
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
@@ -932,8 +932,8 @@ jobs:
           # uses --clobber, so the slice that finished last replaced the other one. A zip
           # gets the OS before its arch: Paseo-<version>-macos-arm64.zip, -windows-x64.zip.
           os="${TARGET_NAME%%-*}"
-          # Skip *.yml. Those are the electron-updater manifests, and they resolve against
-          # getpaseo/paseo, so publishing them would point fork users at upstream binaries.
+          # Skip *.yml. Those are the electron-updater manifests of this slice only. The next
+          # step turns them into a fragment, and update-manifests joins the fragments.
           found=0
           for file in packages/desktop/release/*; do
             case "$file" in
@@ -954,12 +954,35 @@ jobs:
           fi
           ls -lh dist
 
+      # Tags from before the fork updater have no such script and publish no manifest.
+      - name: Describe the slice for the updater
+        id: fragment
+        if: ${{ env.RELEASE_TAG != '' && hashFiles('scripts/fork-update-fragment.mjs') != '' }}
+        shell: bash
+        run: |
+          node scripts/fork-update-fragment.mjs \
+            --target "${{ matrix.target.name }}" \
+            --version "${RELEASE_TAG#v}" \
+            --release-dir packages/desktop/release \
+            --dist dist \
+            --out "update-fragment-${{ matrix.target.name }}.json"
+
       - name: Upload to the release
         if: ${{ env.RELEASE_TAG != '' }}
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "$RELEASE_TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+
+      # After the upload, so a manifest never names a file the release does not have.
+      - name: Hand the fragment to update-manifests
+        if: ${{ steps.fragment.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: update-fragment-${{ matrix.target.name }}
+          path: update-fragment-${{ matrix.target.name }}.json
+          if-no-files-found: error
+          overwrite: true
 
       - name: Upload the desktop files as an artifact
         if: ${{ env.RELEASE_TAG == '' }}
@@ -968,3 +991,60 @@ jobs:
           name: paseo-${{ matrix.target.name }}-${{ github.run_id }}
           path: dist/*
           if-no-files-found: error
+
+  # Publishes latest.yml, latest-mac.yml, latest-linux.yml and latest-linux-arm64.yml, which the
+  # installed apps read to find an update. It runs last and also after a failed slice: the
+  # manifest of an OS is published only when all of that OS's archs are on the release, and
+  # until then its users see no update. "Re-run failed jobs" fills the gap.
+  update-manifests:
+    needs: [plan, desktop]
+    if: >-
+      ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.desktop == 'true'
+      && needs.plan.outputs.release_tag != '' && needs.desktop.result != 'cancelled'
+      && needs.desktop.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
+    steps:
+      - name: Checkout the manifest script
+        uses: actions/checkout@v4
+        with:
+          repository: hungthai1401/paseo
+          ref: ${{ needs.plan.outputs.source_ref }}
+          token: ${{ secrets.PASEO_CHECKOUT_TOKEN }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/fork-update-manifests.mjs
+            scripts/is-main-module.mjs
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Download the fragments
+        uses: actions/download-artifact@v4
+        with:
+          pattern: update-fragment-*
+          path: fragments
+          merge-multiple: true
+
+      - name: Publish the manifests
+        if: ${{ hashFiles('scripts/fork-update-manifests.mjs') != '' }}
+        run: |
+          set -euo pipefail
+          mkdir -p existing manifests
+          assets="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name')"
+          if grep -q '^latest.*\.yml$' <<<"$assets"; then
+            gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'latest*.yml' --dir existing
+          fi
+          node scripts/fork-update-manifests.mjs \
+            --version "${RELEASE_TAG#v}" \
+            --fragments fragments \
+            --existing existing \
+            --out manifests
+          if compgen -G 'manifests/*.yml' >/dev/null; then
+            gh release upload "$RELEASE_TAG" manifests/*.yml --clobber --repo "$GITHUB_REPOSITORY"
+          fi
