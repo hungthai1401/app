@@ -13,19 +13,15 @@ The source lives in a private repository. This one holds the release workflow, t
 ## What's new
 
 <!-- changelog:start -->
-### v0.22.3-2 (2026-12-22)
+### v0.22.4-1 (2026-12-23)
 
-Based on [Paseo 0.22.3](https://github.com/getpaseo/paseo/releases/tag/v0.22.3).
-
-#### Added
-
-- **Port:** Port JAD 0.14.0 crash fixes, agent guards and Claude force stop
-- **Auto update:** Update the desktop app from the fork's releases
-- **Sideload:** Install on iPhones over the tailnet and replace go-ios
+Moves to [Paseo 0.22.4](https://github.com/getpaseo/paseo/releases/tag/v0.22.4) from 0.22.3. Upstream's own changes are in its release notes.
 
 #### Fixed
 
-- **Composer:** Merge the secret menu items and offer them on new workspace
+- **Browser:** Keep agent and viewer typing inside the Electron tab
+- **Desktop:** Keep the ios-helper build folder out of the app
+- **Vault:** Find a host by its address as well as its name
 
 Older builds: [CHANGELOG.md](CHANGELOG.md).
 <!-- changelog:end -->
