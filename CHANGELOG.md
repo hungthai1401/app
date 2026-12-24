@@ -4,6 +4,15 @@ Every fork build, newest first. Each entry lists what the fork added on top of t
 upstream [Paseo](https://github.com/getpaseo/paseo) release it is based on. The release
 workflow writes this file; see [scripts/changelog.mjs](scripts/changelog.mjs).
 
+<!-- release:v0.22.4-2 -->
+## v0.22.4-2 (2026-12-24)
+
+Based on [Paseo 0.22.4](https://github.com/getpaseo/paseo/releases/tag/v0.22.4).
+
+### Added
+
+- **Sideload:** Update sideloaded apps from a GitHub release
+
 <!-- release:v0.22.4-1 -->
 ## v0.22.4-1 (2026-12-23)
 

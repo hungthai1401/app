@@ -13,15 +13,13 @@ The source lives in a private repository. This one holds the release workflow, t
 ## What's new
 
 <!-- changelog:start -->
-### v0.22.4-1 (2026-12-23)
+### v0.22.4-2 (2026-12-24)
 
-Moves to [Paseo 0.22.4](https://github.com/getpaseo/paseo/releases/tag/v0.22.4) from 0.22.3. Upstream's own changes are in its release notes.
+Based on [Paseo 0.22.4](https://github.com/getpaseo/paseo/releases/tag/v0.22.4).
 
-#### Fixed
+#### Added
 
-- **Browser:** Keep agent and viewer typing inside the Electron tab
-- **Desktop:** Keep the ios-helper build folder out of the app
-- **Vault:** Find a host by its address as well as its name
+- **Sideload:** Update sideloaded apps from a GitHub release
 
 Older builds: [CHANGELOG.md](CHANGELOG.md).
 <!-- changelog:end -->
