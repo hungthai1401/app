@@ -13,13 +13,20 @@ The source lives in a private repository. This one holds the release workflow, t
 ## What's new
 
 <!-- changelog:start -->
-### v0.22.4-2 (2026-12-24)
+### v0.22.4-3 (2026-12-26)
 
 Based on [Paseo 0.22.4](https://github.com/getpaseo/paseo/releases/tag/v0.22.4).
 
 #### Added
 
-- **Sideload:** Update sideloaded apps from a GitHub release
+- **Hosts:** Link hosts by code comparison and track remote agent calls
+- **Vault:** Resolve engine mounts in agent tool paths
+- Port JAgentDesk 0.16.0
+- Port JAgentDesk 0.16.1
+
+#### Fixed
+
+- **App:** Keep sidebar filters, grouping and sort per pinned host
 
 Older builds: [CHANGELOG.md](CHANGELOG.md).
 <!-- changelog:end -->

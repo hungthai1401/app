@@ -4,6 +4,22 @@ Every fork build, newest first. Each entry lists what the fork added on top of t
 upstream [Paseo](https://github.com/getpaseo/paseo) release it is based on. The release
 workflow writes this file; see [scripts/changelog.mjs](scripts/changelog.mjs).
 
+<!-- release:v0.22.4-3 -->
+## v0.22.4-3 (2026-12-26)
+
+Based on [Paseo 0.22.4](https://github.com/getpaseo/paseo/releases/tag/v0.22.4).
+
+### Added
+
+- **Hosts:** Link hosts by code comparison and track remote agent calls
+- **Vault:** Resolve engine mounts in agent tool paths
+- Port JAgentDesk 0.16.0
+- Port JAgentDesk 0.16.1
+
+### Fixed
+
+- **App:** Keep sidebar filters, grouping and sort per pinned host
+
 <!-- release:v0.22.4-2 -->
 ## v0.22.4-2 (2026-12-24)
 
