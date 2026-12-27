@@ -711,7 +711,8 @@ jobs:
         # on an empty string fails the whole workflow instead of skipping the job.
         target: ${{ fromJSON(needs.plan.outputs.desktop_matrix || '[]') }}
     runs-on: ${{ matrix.target.runner }}
-    timeout-minutes: 90
+    # macos-x64 sets this. It hit a 90 minute limit twice on v0.22.4-3 while still building.
+    timeout-minutes: 150
     env:
       RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
       # No GH_TOKEN on the build step: electron-builder.yml has a `publish` target, and
