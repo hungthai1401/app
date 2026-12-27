@@ -49,6 +49,10 @@ on:
         type: choice
         options: [ios, android, mobile, macos, macos-arm64, windows, linux, desktop, all]
         default: all
+      rebuild:
+        description: "Also build what the release already has, and replace those files"
+        type: boolean
+        default: false
   repository_dispatch:
     types: [paseo-app-release]
 
@@ -80,6 +84,7 @@ jobs:
       android: ${{ steps.resolve.outputs.android }}
       desktop: ${{ steps.resolve.outputs.desktop }}
       desktop_matrix: ${{ steps.resolve.outputs.desktop_matrix }}
+      manifests: ${{ steps.resolve.outputs.manifests }}
     steps:
       - name: Require the checkout token
         env:
@@ -99,9 +104,29 @@ jobs:
           token: ${{ secrets.PASEO_CHECKOUT_TOKEN }}
           persist-credentials: false
 
+      # Only a 404 means there is no release yet. Any other error stops the run, because an
+      # empty list would build everything and replace the files that are there.
+      - name: List the files already on the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event.client_payload.tag || inputs.ref }}
+        run: |
+          set -euo pipefail
+          files="$RUNNER_TEMP/release-files.txt"
+          : > "$files"
+          if [ -z "$RELEASE_TAG" ]; then exit 0; fi
+          if ! gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" \
+            -q '.assets[] | select(.state == "uploaded") | .name' > "$files" 2> "$RUNNER_TEMP/release-error.txt"; then
+            cat "$RUNNER_TEMP/release-error.txt" >&2
+            grep -q 'HTTP 404' "$RUNNER_TEMP/release-error.txt"
+            : > "$files"
+          fi
+          cat "$files"
+
       - name: Resolve the tag and the build set
         id: resolve
         env:
+          REBUILD: ${{ github.event.client_payload.rebuild || inputs.rebuild }}
           RELEASE_TAG: ${{ github.event.client_payload.tag || inputs.ref }}
           SOURCE_REF: ${{ github.event.client_payload.ref || inputs.ref }}
           # Empty means every platform. A tag dispatch sends "all".
@@ -197,13 +222,52 @@ jobs:
             desktop: DESKTOP,
           };
 
+          // What each slice leaves on the release. A slice is skipped only when all of it is there.
+          const version = tag.slice(1);
+          const FILES = {
+            ios: [`Paseo-${version}.ipa`],
+            android: [`Paseo-${version}.apk`],
+            "macos-arm64": [`Paseo-${version}-arm64.dmg`, `Paseo-${version}-macos-arm64.zip`],
+            "macos-x64": [`Paseo-${version}-x64.dmg`, `Paseo-${version}-macos-x64.zip`],
+            "linux-x64": [
+              "Paseo-x86_64.AppImage",
+              `Paseo-${version}-amd64.deb`,
+              `Paseo-${version}-x86_64.rpm`,
+              `Paseo-${version}-x64.tar.gz`,
+            ],
+            "linux-arm64": [
+              "Paseo-arm64.AppImage",
+              `Paseo-${version}-arm64.deb`,
+              `Paseo-${version}-aarch64.rpm`,
+              `Paseo-${version}-arm64.tar.gz`,
+            ],
+            "windows-x64": [`Paseo-${version}-x64.exe`, `Paseo-${version}-windows-x64.zip`],
+            "windows-arm64": [`Paseo-${version}-arm64.exe`, `Paseo-${version}-windows-arm64.zip`],
+          };
+          const released = new Set(
+            fs.readFileSync(`${process.env.RUNNER_TEMP}/release-files.txt`, "utf8").split("\n"),
+          );
+          const needed = (slice) => {
+            if (process.env.REBUILD === "true") return true;
+            if (!FILES[slice].every((file) => released.has(file))) return true;
+            console.error(`Skipping ${slice}: ${tag} already has its files.`);
+            return false;
+          };
+          const ios = chosen.ios && needed("ios");
+          const android = chosen.android && needed("android");
+          const desktop = chosen.desktop.filter((target) => needed(target.name));
+          const building = [ios && "ios", android && "android", ...desktop.map((t) => t.name)];
+          console.error(`Building: ${building.filter(Boolean).join(", ") || "nothing"}`);
+
           console.log(`release_tag=${tag}`);
           console.log(`source_ref=${sourceRef}`);
           console.log(`version=${base}`);
-          console.log(`ios=${chosen.ios}`);
-          console.log(`android=${chosen.android}`);
-          console.log(`desktop=${chosen.desktop.length > 0}`);
-          console.log(`desktop_matrix=${JSON.stringify(chosen.desktop)}`);
+          console.log(`ios=${ios}`);
+          console.log(`android=${android}`);
+          console.log(`desktop=${desktop.length > 0}`);
+          console.log(`desktop_matrix=${JSON.stringify(desktop)}`);
+          // Asked for, even when every slice was skipped: a manifest may still be missing.
+          console.log(`manifests=${chosen.desktop.length > 0}`);
           NODE
 
       - uses: actions/setup-node@v4
@@ -711,8 +775,8 @@ jobs:
         # on an empty string fails the whole workflow instead of skipping the job.
         target: ${{ fromJSON(needs.plan.outputs.desktop_matrix || '[]') }}
     runs-on: ${{ matrix.target.runner }}
-    # macos-x64 sets this. It hit a 90 minute limit twice on v0.22.4-3 while still building.
-    timeout-minutes: 150
+    # macos-x64 sets this. It hit a 90 minute limit three times on v0.22.4-3 while still building.
+    timeout-minutes: 180
     env:
       RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
       # No GH_TOKEN on the build step: electron-builder.yml has a `publish` target, and
@@ -996,15 +1060,21 @@ jobs:
   # Publishes latest.yml, latest-mac.yml, latest-linux.yml and latest-linux-arm64.yml, which the
   # installed apps read to find an update. It runs last and also after a failed slice: the
   # manifest of an OS is published only when all of that OS's archs are on the release, and
-  # until then its users see no update. "Re-run failed jobs" fills the gap.
+  # until then its users see no update. "Re-run failed jobs" fills the gap, and so does a new run
+  # for the same tag, which builds only what is missing. The result of `desktop` is not checked:
+  # a slice that hits its time limit counts as cancelled, and the other systems still need
+  # their manifests.
   update-manifests:
-    needs: [plan, desktop]
+    needs: [plan, create-release, desktop]
     if: >-
-      ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.desktop == 'true'
-      && needs.plan.outputs.release_tag != '' && needs.desktop.result != 'cancelled'
-      && needs.desktop.result != 'skipped' }}
+      ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.manifests == 'true'
+      && needs.create-release.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: write
+      # Reads the fragments of earlier runs.
+      actions: read
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
@@ -1031,6 +1101,27 @@ jobs:
           pattern: update-fragment-*
           path: fragments
           merge-multiple: true
+
+      # This run has fragments only for the slices it built. The rest come from earlier runs of
+      # this tag, the newest one for each target. GitHub keeps them for 90 days.
+      - name: Add the fragments of earlier runs
+        run: |
+          set -euo pipefail
+          mkdir -p fragments
+          published="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json publishedAt -q .publishedAt)"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            -q '.artifacts[] | select((.name | startswith("update-fragment-")) and (.expired | not)) | [.created_at, .id, .name] | @tsv' \
+            | sort -r > earlier.tsv
+          while IFS=$'\t' read -r created id name; do
+            if [[ "$created" < "$published" ]]; then break; fi
+            if [ -e "fragments/$name.json" ]; then continue; fi
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > earlier.zip
+            unzip -p earlier.zip "$name.json" > earlier.json
+            if [ "$(jq -r .info.version earlier.json)" = "${RELEASE_TAG#v}" ]; then
+              mv earlier.json "fragments/$name.json"
+              echo "$name comes from the build of $created"
+            fi
+          done < earlier.tsv
 
       - name: Publish the manifests
         if: ${{ hashFiles('scripts/fork-update-manifests.mjs') != '' }}

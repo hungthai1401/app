@@ -328,7 +328,9 @@ node scripts/changelog.mjs --source ../paseo --all
 gh workflow run app-release.yml --repo hungthai1401/app -f ref=v0.15.2-1 -f platforms=all
 ```
 
-`platforms` is one of `ios`, `android`, `mobile`, `macos`, `windows`, `desktop` or `all`. `windows` rebuilds only the arm64 slice.
+`platforms` is one of `ios`, `android`, `mobile`, `macos`, `macos-arm64`, `windows`, `linux`, `desktop` or `all`.
+
+A run skips every build whose files are already on the release, so running the same tag again builds only what is missing. Add `-f rebuild=true` to build those too and replace their files. The update manifests (`latest*.yml`) combine new and earlier desktop builds of a tag, for up to 90 days.
 
 `all` builds the IPA, the arm64 APK, and desktop builds for macOS, Linux and Windows, each as x64 and arm64. Windows x64 runs on `windows-2022` and arm64 on `windows-11-arm`. iOS runs on `macos-26` with Xcode 26.4 or later.
 
