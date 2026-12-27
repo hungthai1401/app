@@ -75,7 +75,7 @@ jobs:
   # Refuses a tag that does not match the manifests before any compile starts.
   plan:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 180
     outputs:
       release_tag: ${{ steps.resolve.outputs.release_tag }}
       version: ${{ steps.resolve.outputs.version }}
@@ -369,7 +369,7 @@ jobs:
     needs: [plan, create-release]
     if: ${{ needs.plan.outputs.release_tag != '' && needs.create-release.result == 'success' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     # Platform reruns of one tag land in different release groups; this one keeps their
     # pushes to main from racing each other.
     concurrency:
@@ -440,7 +440,7 @@ jobs:
     # macos-26 is the standard arm64 image: Xcode 26.6 by default, 26.4.1 installed.
     # 3 cores and 7 GB. The bundle step caps Node at 4 GB so Metro leaves room for the OS.
     runs-on: macos-26
-    timeout-minutes: 150
+    timeout-minutes: 180
     env:
       RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
     steps:
@@ -620,7 +620,7 @@ jobs:
       ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.android == 'true'
       && needs.create-release.result != 'failure' && needs.create-release.result != 'cancelled' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 180
     env:
       RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
     steps:
@@ -1070,7 +1070,7 @@ jobs:
       ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.manifests == 'true'
       && needs.create-release.result == 'success' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 30
     permissions:
       contents: write
       # Reads the fragments of earlier runs.
