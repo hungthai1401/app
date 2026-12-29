@@ -13,20 +13,13 @@ The source lives in a private repository. This one holds the release workflow, t
 ## What's new
 
 <!-- changelog:start -->
-### v0.22.4-3 (2026-12-26)
+### v0.23.0-1 (2026-12-29)
 
-Based on [Paseo 0.22.4](https://github.com/getpaseo/paseo/releases/tag/v0.22.4).
+Moves to [Paseo 0.23.0](https://github.com/getpaseo/paseo/releases/tag/v0.23.0) from 0.22.4. Upstream's own changes are in its release notes.
 
 #### Added
 
-- **Hosts:** Link hosts by code comparison and track remote agent calls
-- **Vault:** Resolve engine mounts in agent tool paths
-- Port JAgentDesk 0.16.0
-- Port JAgentDesk 0.16.1
-
-#### Fixed
-
-- **App:** Keep sidebar filters, grouping and sort per pinned host
+- **MCP server:** Give outside apps connected tools, with approval
 
 Older builds: [CHANGELOG.md](CHANGELOG.md).
 <!-- changelog:end -->
