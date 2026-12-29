@@ -1,0 +1,101 @@
+# Tests the terminal of the GPUI desktop app: the paseo-ghostty-vt crate, its JavaScript
+# bindings, and the GPUI host. It builds no installer and publishes nothing.
+#
+# The source is the private fork hungthai1401/paseo, checked out with PASEO_CHECKOUT_TOKEN.
+# Like app-release.yml this has no pull_request trigger, so a fork of this repo cannot read
+# that secret. There is no build cache either: a pull request from a fork can restore caches
+# of the default branch, and these would hold compiled private code.
+name: Ghostty VT
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag or sha on hungthai1401/paseo"
+        type: string
+        default: fork
+
+concurrency:
+  group: ghostty-vt-${{ inputs.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  cargo-test:
+    name: cargo test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - name: Checkout paseo
+        uses: actions/checkout@v4
+        with:
+          repository: hungthai1401/paseo
+          ref: ${{ inputs.ref }}
+          token: ${{ secrets.PASEO_CHECKOUT_TOKEN }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+
+      - name: Test
+        working-directory: packages/paseo-ghostty-terminal/crates/paseo-ghostty-vt
+        run: cargo test --locked
+
+  gpui-host:
+    name: GPUI host tests (ubuntu-24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      ONNXRUNTIME_NODE_INSTALL: skip
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      RN_GPUI_JS_ENGINE: v8
+      RN_GPUI_NATIVE_DEPS_CACHE: ${{ github.workspace }}/.artifacts/gpui/native-deps
+    steps:
+      - name: Checkout paseo
+        uses: actions/checkout@v4
+        with:
+          repository: hungthai1401/paseo
+          ref: ${{ inputs.ref }}
+          token: ${{ secrets.PASEO_CHECKOUT_TOKEN }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+
+      - name: Install Linux GPUI build dependencies
+        run: bash scripts/install-gpui-linux-deps.sh
+
+      - name: Install JS dependencies
+        run: node scripts/npm-retry.mjs ci
+
+      - name: Install GPUI dependencies
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm run gpui:install
+
+      - name: Test the JavaScript bindings
+        run: npx vitest run packages/paseo-ghostty-terminal/src/array-buffer.test.ts
+
+      - name: Test the GPUI host
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node packages/paseo-ghostty-terminal/scripts/test-desktop.mjs

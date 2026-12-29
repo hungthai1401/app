@@ -336,6 +336,14 @@ A run skips every build whose files are already on the release, so running the s
 
 Files are named `Paseo-<version>-<arch>.<ext>`, for example `Paseo-0.15.2-1-arm64.dmg`. A zip has the OS before its arch, `Paseo-0.15.2-1-macos-arm64.zip` and `-windows-x64.zip`, because macOS and Windows both build one. The APK and IPA have no arch. `deb`, `rpm` and AppImage keep their format's own arch names (`amd64`, `arm64`, `x86_64`, `aarch64`). The AppImage has no version in its name, `Paseo-x86_64.AppImage`, so an update replaces the file in place.
 
+### Testing the GPUI terminal
+
+```bash
+gh workflow run ghostty-vt.yml --repo hungthai1401/app -f ref=fork
+```
+
+[`ghostty-vt.yml`](.github/workflows/ghostty-vt.yml) tests the terminal of the experimental GPUI desktop app at a branch, tag or commit of the fork. It runs only by hand and builds no installer.
+
 ### Secrets
 
 | Repository | Secret | Access |
@@ -343,7 +351,7 @@ Files are named `Paseo-<version>-<arch>.<ext>`, for example `Paseo-0.15.2-1-arm6
 | this one | `PASEO_CHECKOUT_TOKEN` | Fine-grained PAT, Contents: Read on `hungthai1401/paseo` |
 | `hungthai1401/paseo` | `APP_DISPATCH_TOKEN` | Fine-grained PAT, Contents: Read and write on this repository |
 
-The workflow only runs from a tag, `workflow_dispatch` or `repository_dispatch`. It never runs on pull requests, since jobs check out private code.
+The workflows only run from a tag, `workflow_dispatch` or `repository_dispatch`. They never run on pull requests, since jobs check out private code.
 
 ## Feedback
 
