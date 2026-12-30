@@ -13,13 +13,19 @@ The source lives in a private repository. This one holds the release workflow, t
 ## What's new
 
 <!-- changelog:start -->
-### v0.23.1-1 (2026-12-30)
+### v0.23.2-1 (2026-12-30)
 
-Moves to [Paseo 0.23.1](https://github.com/getpaseo/paseo/releases/tag/v0.23.1) from 0.23.0. Upstream's own changes are in its release notes.
+Moves to [Paseo 0.23.2](https://github.com/getpaseo/paseo/releases/tag/v0.23.2) from 0.23.1. Upstream's own changes are in its release notes.
 
 #### Added
 
-- **Auto update:** Publish an update manifest per architecture
+- **Workflows:** Run durable TypeScript workflows in the daemon
+- **Gpui:** Make the fork tools work in the gpui client
+- **Forge:** Add a review guide for pull requests
+
+#### Fixed
+
+- **Workflows:** Stop retrying a refused or limited prompt
 
 Older builds: [CHANGELOG.md](CHANGELOG.md).
 <!-- changelog:end -->

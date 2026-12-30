@@ -4,6 +4,21 @@ Every fork build, newest first. Each entry lists what the fork added on top of t
 upstream [Paseo](https://github.com/getpaseo/paseo) release it is based on. The release
 workflow writes this file; see [scripts/changelog.mjs](scripts/changelog.mjs).
 
+<!-- release:v0.23.2-1 -->
+## v0.23.2-1 (2026-12-30)
+
+Moves to [Paseo 0.23.2](https://github.com/getpaseo/paseo/releases/tag/v0.23.2) from 0.23.1. Upstream's own changes are in its release notes.
+
+### Added
+
+- **Workflows:** Run durable TypeScript workflows in the daemon
+- **Gpui:** Make the fork tools work in the gpui client
+- **Forge:** Add a review guide for pull requests
+
+### Fixed
+
+- **Workflows:** Stop retrying a refused or limited prompt
+
 <!-- release:v0.23.1-1 -->
 ## v0.23.1-1 (2026-12-30)
 
