@@ -323,7 +323,7 @@ gh workflow run app-release.yml --repo hungthai1401/app -f ref=v0.15.2-1 -f plat
 
 `platforms` is one of `ios`, `android`, `mobile`, `macos`, `macos-arm64`, `windows`, `linux`, `desktop` or `all`.
 
-A run skips every build whose files are already on the release, so running the same tag again builds only what is missing. Add `-f rebuild=true` to build those too and replace their files. The update manifests (`latest*.yml`) combine new and earlier desktop builds of a tag, for up to 90 days.
+A run skips every build whose files are already on the release, so running the same tag again builds only what is missing. Add `-f rebuild=true` to build those too and replace their files. Each desktop build publishes the update manifest of its own OS and arch, for example `latest-arm64-mac.yml`, so its users get the update even when another build fails. `latest-mac.yml` and `latest.yml`, which older versions read, follow once both archs are on the release. For a version people already installed, cut a new tag instead of using `rebuild`: the version number stays the same, so they would not get the rebuilt files.
 
 `all` builds the IPA, the arm64 APK, and desktop builds for macOS, Linux and Windows, each as x64 and arm64. Windows x64 runs on `windows-2022` and arm64 on `windows-11-arm`. iOS runs on `macos-26` with Xcode 26.4 or later.
 

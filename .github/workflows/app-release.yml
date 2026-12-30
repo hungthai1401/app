@@ -177,16 +177,17 @@ jobs:
           // the native binaries that ship. The cross-arch script only backfills darwin
           // packages, so a Linux or Windows slice cannot be built on the other arch.
           // windows-2022 still has VS 2022. windows-11-arm is VS 2026; see the arm64 install step.
+          // `manifests` are the updater manifests that name the files of the slice.
           const DESKTOP = [
-            { name: "macos-arm64", runner: "macos-26", args: "--mac --arm64", arch: "arm64" },
-            { name: "macos-x64", runner: "macos-26-intel", args: "--mac --x64", arch: "x64" },
-            { name: "linux-x64", runner: "ubuntu-24.04", args: "--linux --x64", arch: "x64" },
-            { name: "linux-arm64", runner: "ubuntu-24.04-arm", args: "--linux --arm64", arch: "arm64" },
+            { name: "macos-arm64", runner: "macos-26", args: "--mac --arm64", arch: "arm64", manifests: "latest-arm64-mac.yml latest-mac.yml" },
+            { name: "macos-x64", runner: "macos-26-intel", args: "--mac --x64", arch: "x64", manifests: "latest-x64-mac.yml latest-mac.yml" },
+            { name: "linux-x64", runner: "ubuntu-24.04", args: "--linux --x64", arch: "x64", manifests: "latest-linux.yml" },
+            { name: "linux-arm64", runner: "ubuntu-24.04-arm", args: "--linux --arm64", arch: "arm64", manifests: "latest-linux-arm64.yml" },
             // Name the targets. `--win --x64` leaves the target list empty, and then the
             // arch list in electron-builder.yml (x64 and arm64) is what gets built, so the
             // x64 job was publishing arm64 installers. A non-empty target list stops that.
-            { name: "windows-x64", runner: "windows-2022", args: "--win nsis --win zip --x64", arch: "x64" },
-            { name: "windows-arm64", runner: "windows-11-arm", args: "--win nsis --win zip --arm64", arch: "arm64" },
+            { name: "windows-x64", runner: "windows-2022", args: "--win nsis --win zip --x64", arch: "x64", manifests: "latest-x64.yml latest.yml" },
+            { name: "windows-arm64", runner: "windows-11-arm", args: "--win nsis --win zip --arm64", arch: "arm64", manifests: "latest-arm64.yml latest.yml" },
           ];
 
           const sets = {
@@ -223,6 +224,7 @@ jobs:
           };
 
           // What each slice leaves on the release. A slice is skipped only when all of it is there.
+          // The updater manifests do not count: update-manifests writes a missing one from these files.
           const version = tag.slice(1);
           const FILES = {
             ios: [`Paseo-${version}.ipa`],
@@ -255,7 +257,16 @@ jobs:
           };
           const ios = chosen.ios && needed("ios");
           const android = chosen.android && needed("android");
-          const desktop = chosen.desktop.filter((target) => needed(target.name));
+          // `since` is set when the run builds the other arch too. That one's manifest then counts for
+          // the shared file only once this run has published it: on a rebuild the old one goes away.
+          const plannedAt = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+          const os = (target) => target.name.split("-")[0];
+          const desktop = chosen.desktop
+            .filter((target) => needed(target.name))
+            .map((target, _, all) => ({
+              ...target,
+              since: all.filter((other) => os(other) === os(target)).length > 1 ? plannedAt : "",
+            }));
           const building = [ios && "ios", android && "android", ...desktop.map((t) => t.name)];
           console.error(`Building: ${building.filter(Boolean).join(", ") || "nothing"}`);
 
@@ -266,8 +277,10 @@ jobs:
           console.log(`android=${android}`);
           console.log(`desktop=${desktop.length > 0}`);
           console.log(`desktop_matrix=${JSON.stringify(desktop)}`);
-          // Asked for, even when every slice was skipped: a manifest may still be missing.
-          console.log(`manifests=${chosen.desktop.length > 0}`);
+          // Asked for, even when every slice was skipped: a manifest may still be missing. Tags from
+          // before the fork updater have no such script and publish no manifest.
+          const updates = fs.existsSync("scripts/fork-update-manifests.mjs");
+          console.log(`manifests=${Boolean(tag) && updates && chosen.desktop.length > 0}`);
           NODE
 
       - uses: actions/setup-node@v4
@@ -764,6 +777,7 @@ jobs:
           if-no-files-found: error
 
   desktop:
+    name: desktop (${{ matrix.target.name }})
     needs: [plan, create-release]
     if: >-
       ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.desktop == 'true'
@@ -997,8 +1011,8 @@ jobs:
           # uses --clobber, so the slice that finished last replaced the other one. A zip
           # gets the OS before its arch: Paseo-<version>-macos-arm64.zip, -windows-x64.zip.
           os="${TARGET_NAME%%-*}"
-          # Skip *.yml. Those are the electron-updater manifests of this slice only. The next
-          # step turns them into a fragment, and update-manifests joins the fragments.
+          # Skip *.yml. Those are electron-builder's own updater manifests: both archs of an OS use
+          # one name, and a zip has another name on the release.
           found=0
           for file in packages/desktop/release/*; do
             case "$file" in
@@ -1019,35 +1033,55 @@ jobs:
           fi
           ls -lh dist
 
-      # Tags from before the fork updater have no such script and publish no manifest.
-      - name: Describe the slice for the updater
-        id: fragment
-        if: ${{ env.RELEASE_TAG != '' && hashFiles('scripts/fork-update-fragment.mjs') != '' }}
-        shell: bash
-        run: |
-          node scripts/fork-update-fragment.mjs \
-            --target "${{ matrix.target.name }}" \
-            --version "${RELEASE_TAG#v}" \
-            --release-dir packages/desktop/release \
-            --dist dist \
-            --out "update-fragment-${{ matrix.target.name }}.json"
-
+      # A manifest must not name a file that is being replaced, so on a rebuild the manifests of
+      # this slice go first. The last step writes them again.
       - name: Upload to the release
         if: ${{ env.RELEASE_TAG != '' }}
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "$RELEASE_TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+          MANIFESTS: ${{ matrix.target.manifests }}
+        run: |
+          set -euo pipefail
+          for name in $MANIFESTS; do
+            assets="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name')"
+            if ! grep -qxF "$name" <<<"$assets"; then continue; fi
+            if gh release delete-asset "$RELEASE_TAG" "$name" --yes --repo "$GITHUB_REPOSITORY"; then continue; fi
+            # The job of the other arch may have deleted the shared manifest in the meantime.
+            assets="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name')"
+            if grep -qxF "$name" <<<"$assets"; then exit 1; fi
+          done
+          gh release upload "$RELEASE_TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
 
-      # After the upload, so a manifest never names a file the release does not have.
-      - name: Hand the fragment to update-manifests
-        if: ${{ steps.fragment.outcome == 'success' }}
-        uses: actions/upload-artifact@v4
+      # From `fork` and not from the tag, so every tag gets the same manifests, old ones too.
+      - name: Checkout the manifest script
+        if: ${{ needs.plan.outputs.manifests == 'true' }}
+        uses: actions/checkout@v4
         with:
-          name: update-fragment-${{ matrix.target.name }}
-          path: update-fragment-${{ matrix.target.name }}.json
-          if-no-files-found: error
-          overwrite: true
+          repository: hungthai1401/paseo
+          ref: fork
+          path: .manifest-script
+          token: ${{ secrets.PASEO_CHECKOUT_TOKEN }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/fork-update-manifests.mjs
+            scripts/is-main-module.mjs
+          sparse-checkout-cone-mode: false
+
+      # After the upload, so a manifest never names a file the release does not have. The machines
+      # of this arch see the update from here on, whatever happens to the other jobs. Of the two
+      # archs of macOS or Windows, the one that ends last also publishes the shared manifest.
+      - name: Publish the manifest of this slice
+        if: ${{ needs.plan.outputs.manifests == 'true' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_NAME: ${{ matrix.target.name }}
+          SINCE: ${{ matrix.target.since }}
+        run: |
+          node .manifest-script/scripts/fork-update-manifests.mjs \
+            --repo "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" \
+            --target "$TARGET_NAME" --dir dist --since "$SINCE"
 
       - name: Upload the desktop files as an artifact
         if: ${{ env.RELEASE_TAG == '' }}
@@ -1057,12 +1091,13 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
-  # Publishes latest.yml, latest-mac.yml, latest-linux.yml and latest-linux-arm64.yml, which the
-  # installed apps read to find an update. It runs last and also after a failed slice: the
-  # manifest of an OS is published only when all of that OS's archs are on the release, and
-  # until then its users see no update. "Re-run failed jobs" fills the gap, and so does a new run
-  # for the same tag, which builds only what is missing. The result of `desktop` is not checked:
-  # a slice that hits its time limit counts as cancelled, and the other systems still need
+  # Checks the updater manifests once all desktop jobs have ended, and publishes what is missing:
+  # the manifest of a slice whose job died after its upload, and latest-mac.yml or latest.yml, which
+  # name both archs. Older builds, v0.23.0-1 among them, read only those two.
+  #
+  # It reads the release and nothing else, so it does not matter which run or attempt built a file.
+  # It downloads installers only for a slice without a current manifest. The result of `desktop` is
+  # not checked: a slice that hits its time limit counts as cancelled, and the others still need
   # their manifests.
   update-manifests:
     needs: [plan, create-release, desktop]
@@ -1071,19 +1106,20 @@ jobs:
       && needs.create-release.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    permissions:
-      contents: write
-      # Reads the fragments of earlier runs.
-      actions: read
+    # Runs for different platforms of one tag may end together. The later one sees everything.
+    concurrency:
+      group: update-manifests-${{ needs.plan.outputs.release_tag }}
+      cancel-in-progress: false
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
     steps:
+      # From `fork`, like in the desktop job.
       - name: Checkout the manifest script
         uses: actions/checkout@v4
         with:
           repository: hungthai1401/paseo
-          ref: ${{ needs.plan.outputs.source_ref }}
+          ref: fork
           token: ${{ secrets.PASEO_CHECKOUT_TOKEN }}
           persist-credentials: false
           sparse-checkout: |
@@ -1095,48 +1131,6 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Download the fragments
-        uses: actions/download-artifact@v4
-        with:
-          pattern: update-fragment-*
-          path: fragments
-          merge-multiple: true
-
-      # This run has fragments only for the slices it built. The rest come from earlier runs of
-      # this tag, the newest one for each target. GitHub keeps them for 90 days.
-      - name: Add the fragments of earlier runs
+      - name: Publish the missing manifests
         run: |
-          set -euo pipefail
-          mkdir -p fragments
-          published="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json publishedAt -q .publishedAt)"
-          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
-            -q '.artifacts[] | select((.name | startswith("update-fragment-")) and (.expired | not)) | [.created_at, .id, .name] | @tsv' \
-            | sort -r > earlier.tsv
-          while IFS=$'\t' read -r created id name; do
-            if [[ "$created" < "$published" ]]; then break; fi
-            if [ -e "fragments/$name.json" ]; then continue; fi
-            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > earlier.zip
-            unzip -p earlier.zip "$name.json" > earlier.json
-            if [ "$(jq -r .info.version earlier.json)" = "${RELEASE_TAG#v}" ]; then
-              mv earlier.json "fragments/$name.json"
-              echo "$name comes from the build of $created"
-            fi
-          done < earlier.tsv
-
-      - name: Publish the manifests
-        if: ${{ hashFiles('scripts/fork-update-manifests.mjs') != '' }}
-        run: |
-          set -euo pipefail
-          mkdir -p existing manifests
-          assets="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name')"
-          if grep -q '^latest.*\.yml$' <<<"$assets"; then
-            gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'latest*.yml' --dir existing
-          fi
-          node scripts/fork-update-manifests.mjs \
-            --version "${RELEASE_TAG#v}" \
-            --fragments fragments \
-            --existing existing \
-            --out manifests
-          if compgen -G 'manifests/*.yml' >/dev/null; then
-            gh release upload "$RELEASE_TAG" manifests/*.yml --clobber --repo "$GITHUB_REPOSITORY"
-          fi
+          node scripts/fork-update-manifests.mjs --repo "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG"
