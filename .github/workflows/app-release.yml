@@ -9,6 +9,7 @@
 #   * Desktop for every OS electron-builder ships: macOS, Linux, and Windows, x64 and
 #     arm64. Each slice runs on a runner of that OS and arch. Notarization and the
 #     hardened runtime are off.
+#   * The experimental GPUI desktop app, for macOS arm64 only. Ad-hoc signed.
 #
 # Tags: `v<upstream version>-<n>`, e.g. `v0.13.0-1`. The private repo's
 # fork-app-release.yml only dispatches that tag here.
@@ -47,7 +48,7 @@ on:
       platforms:
         description: "What to build"
         type: choice
-        options: [ios, android, mobile, macos, macos-arm64, windows, linux, desktop, all]
+        options: [ios, android, mobile, macos, macos-arm64, windows, linux, desktop, gpui, all]
         default: all
       rebuild:
         description: "Also build what the release already has, and replace those files"
@@ -85,6 +86,7 @@ jobs:
       desktop: ${{ steps.resolve.outputs.desktop }}
       desktop_matrix: ${{ steps.resolve.outputs.desktop_matrix }}
       manifests: ${{ steps.resolve.outputs.manifests }}
+      gpui: ${{ steps.resolve.outputs.gpui }}
     steps:
       - name: Require the checkout token
         env:
@@ -215,12 +217,14 @@ jobs:
               desktop: DESKTOP.filter((target) => target.name.startsWith("linux-")),
             },
             desktop: { ios: false, android: false, desktop: DESKTOP },
-            all: { ios: true, android: true, desktop: DESKTOP },
+            gpui: { ios: false, android: false, desktop: [], gpui: true },
+            all: { ios: true, android: true, desktop: DESKTOP, gpui: true },
           };
           const chosen = sets[process.env.SELECTOR] ?? {
             ios: true,
             android: true,
             desktop: DESKTOP,
+            gpui: true,
           };
 
           // What each slice leaves on the release. A slice is skipped only when all of it is there.
@@ -229,6 +233,7 @@ jobs:
           const FILES = {
             ios: [`Paseo-${version}.ipa`],
             android: [`Paseo-${version}.apk`],
+            gpui: [`Paseo-${version}-gpui-macos-arm64.dmg`],
             "macos-arm64": [`Paseo-${version}-arm64.dmg`, `Paseo-${version}-macos-arm64.zip`],
             "macos-x64": [`Paseo-${version}-x64.dmg`, `Paseo-${version}-macos-x64.zip`],
             "linux-x64": [
@@ -257,6 +262,12 @@ jobs:
           };
           const ios = chosen.ios && needed("ios");
           const android = chosen.android && needed("android");
+          // Tags from before the GPUI app have nothing to build.
+          const hasGpui = fs.existsSync("packages/app/gpui/package.json");
+          if (process.env.SELECTOR === "gpui" && !hasGpui) {
+            throw new Error(`${sourceRef} has no GPUI app`);
+          }
+          const gpui = Boolean(chosen.gpui) && hasGpui && needed("gpui");
           // `since` is set when the run builds the other arch too. That one's manifest then counts for
           // the shared file only once this run has published it: on a rebuild the old one goes away.
           const plannedAt = new Date().toISOString().replace(/\.\d+Z$/, "Z");
@@ -267,7 +278,7 @@ jobs:
               ...target,
               since: all.filter((other) => os(other) === os(target)).length > 1 ? plannedAt : "",
             }));
-          const building = [ios && "ios", android && "android", ...desktop.map((t) => t.name)];
+          const building = [ios && "ios", android && "android", ...desktop.map((t) => t.name), gpui && "gpui"];
           console.error(`Building: ${building.filter(Boolean).join(", ") || "nothing"}`);
 
           console.log(`release_tag=${tag}`);
@@ -275,6 +286,7 @@ jobs:
           console.log(`version=${base}`);
           console.log(`ios=${ios}`);
           console.log(`android=${android}`);
+          console.log(`gpui=${gpui}`);
           console.log(`desktop=${desktop.length > 0}`);
           console.log(`desktop_matrix=${JSON.stringify(desktop)}`);
           // Asked for, even when every slice was skipped: a manifest may still be missing. Tags from
@@ -319,6 +331,7 @@ jobs:
           BUILD_IOS: ${{ needs.plan.outputs.ios }}
           BUILD_ANDROID: ${{ needs.plan.outputs.android }}
           BUILD_DESKTOP: ${{ needs.plan.outputs.desktop }}
+          BUILD_GPUI: ${{ needs.plan.outputs.gpui }}
         run: |
           set -euo pipefail
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
@@ -352,6 +365,15 @@ jobs:
               echo "You need that once, for the copy your browser downloaded. After that the app"
               echo "updates itself from this page: Settings > About. The zip and tar.gz builds"
               echo "for Windows and Linux do not; install the exe, AppImage, deb, or rpm for that."
+            fi
+            if [ "$BUILD_GPUI" = "true" ]; then
+              echo
+              echo "**GPUI (experimental)** - the \`-gpui-\` dmg, for macOS 15 or later on Apple silicon."
+              echo "It is a second app, Paseo GPUI, and needs a Paseo daemon that is already running."
+              echo "It does not update itself. Clear its quarantine flag the same way:"
+              echo '```'
+              echo 'xattr -dr com.apple.quarantine "/Applications/Paseo GPUI.app"'
+              echo '```'
             fi
           } > notes.md
 
@@ -1089,6 +1111,102 @@ jobs:
         with:
           name: paseo-${{ matrix.target.name }}-${{ github.run_id }}
           path: dist/*
+          if-no-files-found: error
+
+  # The experimental GPUI app. No other job needs this one, so a failure here holds back neither
+  # the Electron builds nor their updater manifests. The file has its own name and no manifest,
+  # so the Electron app never takes it for an update.
+  #
+  # There is no Cargo cache: a pull request from a fork can restore caches of the default branch,
+  # and these would hold compiled private code.
+  gpui:
+    name: gpui (macos-arm64)
+    needs: [plan, create-release]
+    if: >-
+      ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.gpui == 'true'
+      && needs.create-release.result != 'failure' && needs.create-release.result != 'cancelled' }}
+    runs-on: macos-26
+    timeout-minutes: 180
+    env:
+      RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
+      ONNXRUNTIME_NODE_INSTALL: skip
+      RN_GPUI_JS_ENGINE: v8
+      # The renderer's install and build download prebuilt files from GitHub releases.
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout paseo
+        uses: actions/checkout@v4
+        with:
+          repository: hungthai1401/paseo
+          ref: ${{ needs.plan.outputs.source_ref }}
+          token: ${{ secrets.PASEO_CHECKOUT_TOKEN }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install the native build tools
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          command -v cmake >/dev/null || brew install cmake
+          command -v ninja >/dev/null || brew install ninja
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm run build:app-deps
+          npm run gpui:install
+
+      # Same recipe as packages/app/gpui/README.md in paseo.
+      - name: Build the app
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "15.0"
+          NODE_OPTIONS: --max-old-space-size=6144
+          CARGO_BUILD_JOBS: "3"
+          CARGO_TARGET_DIR: ${{ github.workspace }}/.artifacts/gpui/macos/target
+          RN_GPUI_NATIVE_DEPS_CACHE: ${{ github.workspace }}/.artifacts/gpui/macos/native-deps
+          PASEO_RENDERER: gpui
+          EXPO_PUBLIC_LOCAL_DAEMON: localhost:6767
+        working-directory: packages/app/gpui
+        run: |
+          node node_modules/react-native/cli.js package-desktop \
+            --target app --out "$GITHUB_WORKSPACE/.artifacts/gpui/macos/dist"
+
+      # Both steps change the bundle, so the ad-hoc signature comes last. package-macos-dmg
+      # mounts the image it wrote and checks the app inside.
+      - name: Sign and package
+        id: dmg
+        run: |
+          set -euo pipefail
+          app=".artifacts/gpui/macos/dist/Paseo GPUI.app"
+          node scripts/gpui.mjs apply-macos-icon "$app"
+          node scripts/gpui.mjs apply-macos-info-plist --adhoc-resign "$app"
+          node packages/app/gpui/verify-macos-package.mjs "$app"
+          codesign --verify --deep --strict "$app"
+          node scripts/gpui.mjs package-macos-dmg "$app" "$RUNNER_TEMP/gpui"
+          version="${RELEASE_TAG#v}"
+          if [ -z "$version" ]; then version="dev.$(git rev-parse --short HEAD)"; fi
+          out="Paseo-${version}-gpui-macos-arm64.dmg"
+          mv "$RUNNER_TEMP"/gpui/*.dmg "$out"
+          echo "path=$out" >> "$GITHUB_OUTPUT"
+          ls -lh "$out"
+
+      - name: Upload to the release
+        if: ${{ env.RELEASE_TAG != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$RELEASE_TAG" "${{ steps.dmg.outputs.path }}" --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Upload the dmg as an artifact
+        if: ${{ env.RELEASE_TAG == '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: paseo-gpui-macos-arm64-${{ github.run_id }}
+          path: ${{ steps.dmg.outputs.path }}
           if-no-files-found: error
 
   # Checks the updater manifests once all desktop jobs have ended, and publishes what is missing:

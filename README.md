@@ -263,6 +263,7 @@ Grab the file for your platform from the [latest release](https://github.com/hun
 | Platform | File |
 | --- | --- |
 | macOS | `Paseo-<version>-arm64.dmg` (Apple silicon) or `-x64.dmg` (Intel), or `Paseo-<version>-macos-<arch>.zip` |
+| macOS, experimental | `Paseo-<version>-gpui-macos-arm64.dmg`: the GPUI app, for macOS 15 or later on Apple silicon. It needs a running Paseo daemon and does not update itself |
 | Windows | `Paseo-<version>-x64.exe` or `-arm64.exe` (installer), or `Paseo-<version>-windows-<arch>.zip` |
 | Linux | AppImage, `.deb`, `.rpm` or `.tar.gz`, for x64 and arm64 |
 | Android | `Paseo-<version>.apk` (arm64) |
@@ -321,7 +322,7 @@ node scripts/changelog.mjs --source ../paseo --all
 gh workflow run app-release.yml --repo hungthai1401/app -f ref=v0.15.2-1 -f platforms=all
 ```
 
-`platforms` is one of `ios`, `android`, `mobile`, `macos`, `macos-arm64`, `windows`, `linux`, `desktop` or `all`.
+`platforms` is one of `ios`, `android`, `mobile`, `macos`, `macos-arm64`, `windows`, `linux`, `desktop`, `gpui` or `all`. `desktop` leaves out the experimental GPUI app.
 
 A run skips every build whose files are already on the release, so running the same tag again builds only what is missing. Add `-f rebuild=true` to build those too and replace their files. Each desktop build publishes the update manifest of its own OS and arch, for example `latest-arm64-mac.yml`, so its users get the update even when another build fails. `latest-mac.yml` and `latest.yml`, which older versions read, follow once both archs are on the release. For a version people already installed, cut a new tag instead of using `rebuild`: the version number stays the same, so they would not get the rebuilt files.
 
