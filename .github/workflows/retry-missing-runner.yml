@@ -1,0 +1,52 @@
+# Reruns an app release whose jobs never got a runner.
+#
+# When GitHub is short of a runner type (macOS arm64 most often), a queued job ends after about
+# 15 minutes with "The job was not acquired by Runner". This reruns the failed jobs until they get
+# one. Jobs that passed are kept. Any other failure stops it, since a rerun would only repeat a
+# broken build. GitHub allows 50 reruns of one run.
+#
+# It checks nothing out and reads no secret of its own.
+name: Retry missing runner
+
+on:
+  workflow_run:
+    workflows: [App release]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+jobs:
+  retry:
+    # A job without a runner counts as cancelled, so the run can end as either.
+    if: ${{ contains(fromJSON('["failure", "cancelled"]'), github.event.workflow_run.conclusion) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+    steps:
+      - name: Rerun the failed jobs if all of them lacked a runner
+        run: |
+          set -euo pipefail
+          jobs="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" \
+            -q '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | "\(.id) \(.name)"')"
+          if [ -z "$jobs" ]; then
+            echo "Attempt $ATTEMPT of run $RUN_ID has no failed job."
+            exit 0
+          fi
+          while read -r id name; do
+            messages="$(gh api "repos/$GITHUB_REPOSITORY/check-runs/$id/annotations" -q '.[].message')"
+            if ! grep -q "was not acquired by Runner" <<<"$messages"; then
+              echo "::notice::Not retrying run $RUN_ID: $name ended for another reason."
+              exit 0
+            fi
+            echo "$name got no runner in attempt $ATTEMPT."
+          done <<<"$jobs"
+
+          # Spreads the 50 reruns out when GitHub turns jobs away at once.
+          sleep 300
+          gh run rerun "$RUN_ID" --failed --repo "$GITHUB_REPOSITORY"
+          echo "::notice::Reran run $RUN_ID after attempt $ATTEMPT."
