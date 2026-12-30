@@ -13,13 +13,13 @@ The source lives in a private repository. This one holds the release workflow, t
 ## What's new
 
 <!-- changelog:start -->
-### v0.23.0-1 (2026-12-29)
+### v0.23.1-1 (2026-12-30)
 
-Moves to [Paseo 0.23.0](https://github.com/getpaseo/paseo/releases/tag/v0.23.0) from 0.22.4. Upstream's own changes are in its release notes.
+Moves to [Paseo 0.23.1](https://github.com/getpaseo/paseo/releases/tag/v0.23.1) from 0.23.0. Upstream's own changes are in its release notes.
 
 #### Added
 
-- **MCP server:** Give outside apps connected tools, with approval
+- **Auto update:** Publish an update manifest per architecture
 
 Older builds: [CHANGELOG.md](CHANGELOG.md).
 <!-- changelog:end -->
