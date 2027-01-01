@@ -4,6 +4,20 @@ Every fork build, newest first. Each entry lists what the fork added on top of t
 upstream [Paseo](https://github.com/getpaseo/paseo) release it is based on. The release
 workflow writes this file; see [scripts/changelog.mjs](scripts/changelog.mjs).
 
+<!-- release:v0.23.2-2 -->
+## v0.23.2-2 (2027-01-01)
+
+Based on [Paseo 0.23.2](https://github.com/getpaseo/paseo/releases/tag/v0.23.2).
+
+### Added
+
+- **Composer:** Hold pasted keys, stash prompts, attach files to answers
+- **Browser:** Apply fingerprint profiles in the daemon's browsers
+
+### Fixed
+
+- **DevOps:** Keep earlier edits and sync options on Kubernetes and Argo CD
+
 <!-- release:v0.23.2-1 -->
 ## v0.23.2-1 (2026-12-30)
 
