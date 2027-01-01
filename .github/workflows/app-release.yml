@@ -10,9 +10,14 @@
 #     arm64. Each slice runs on a runner of that OS and arch. Notarization and the
 #     hardened runtime are off.
 #   * The experimental GPUI desktop app, for macOS arm64 only. Ad-hoc signed.
+#   * Paseo Native, the SwiftUI app of the private repo hungthai1401/paseo-native, for macOS
+#     arm64 and iOS. It has its own name and bundle id, so it installs next to the fork's apps.
 #
 # Tags: `v<upstream version>-<n>`, e.g. `v0.13.0-1`. The private repo's
 # fork-app-release.yml only dispatches that tag here.
+#
+# Paseo Native takes the version of the fork's tag and builds the tag of the same name in its own
+# repo. Without that tag a full release goes out without it.
 #
 # Expo SDK 57 needs Xcode 26.4. macos-26 ships 26.4.1 and defaults to 26.6.
 # Windows x64 stays on windows-2022, which still has Visual Studio 2022. Windows arm64
@@ -48,8 +53,16 @@ on:
       platforms:
         description: "What to build"
         type: choice
-        options: [ios, android, mobile, macos, macos-arm64, windows, linux, desktop, gpui, all]
+        options: [ios, android, mobile, macos, macos-arm64, windows, linux, desktop, gpui, native, all]
         default: all
+      publish:
+        description: "Put the files on the release of the tag. Off: the files stay with this run"
+        type: boolean
+        default: true
+      native_ref:
+        description: "Branch, tag or sha of hungthai1401/paseo-native. Empty: the same tag, or main when not publishing"
+        type: string
+        required: false
       rebuild:
         description: "Also build what the release already has, and replace those files"
         type: boolean
@@ -71,6 +84,7 @@ env:
   # Pinned, not "22". A runner that bumps its own minor turns an unrelated build failure
   # into an afternoon of bisecting.
   NODE_VERSION: "22.20.0"
+  NATIVE_REPOSITORY: hungthai1401/paseo-native
 
 jobs:
   # Refuses a tag that does not match the manifests before any compile starts.
@@ -87,6 +101,9 @@ jobs:
       desktop_matrix: ${{ steps.resolve.outputs.desktop_matrix }}
       manifests: ${{ steps.resolve.outputs.manifests }}
       gpui: ${{ steps.resolve.outputs.gpui }}
+      native: ${{ steps.resolve.outputs.native }}
+      native_matrix: ${{ steps.resolve.outputs.native_matrix }}
+      native_sha: ${{ steps.native.outputs.sha }}
     steps:
       - name: Require the checkout token
         env:
@@ -111,7 +128,7 @@ jobs:
       - name: List the files already on the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ github.event.client_payload.tag || inputs.ref }}
+          RELEASE_TAG: ${{ github.event.client_payload.tag || inputs.publish && inputs.ref || '' }}
         run: |
           set -euo pipefail
           files="$RUNNER_TEMP/release-files.txt"
@@ -125,11 +142,27 @@ jobs:
           fi
           cat "$files"
 
+      # One commit for every native job. A missing tag or a token that cannot read the repo leaves
+      # this empty, and then only a run that asks for `native` by name fails.
+      - name: Find the commit of Paseo Native
+        id: native
+        env:
+          GH_TOKEN: ${{ secrets.PASEO_CHECKOUT_TOKEN }}
+          NATIVE_REF: ${{ github.event.client_payload.native_ref || inputs.native_ref || github.event.client_payload.tag || inputs.publish && inputs.ref || 'main' }}
+        run: |
+          if sha="$(gh api "repos/$NATIVE_REPOSITORY/commits/$NATIVE_REF" -q .sha 2> "$RUNNER_TEMP/native-error.txt")"; then
+            echo "$NATIVE_REF is $sha"
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No native apps: $NATIVE_REPOSITORY $NATIVE_REF: $(head -1 "$RUNNER_TEMP/native-error.txt")"
+          fi
+
       - name: Resolve the tag and the build set
         id: resolve
         env:
           REBUILD: ${{ github.event.client_payload.rebuild || inputs.rebuild }}
-          RELEASE_TAG: ${{ github.event.client_payload.tag || inputs.ref }}
+          RELEASE_TAG: ${{ github.event.client_payload.tag || inputs.publish && inputs.ref || '' }}
+          NATIVE_SHA: ${{ steps.native.outputs.sha }}
           SOURCE_REF: ${{ github.event.client_payload.ref || inputs.ref }}
           # Empty means every platform. A tag dispatch sends "all".
           SELECTOR: ${{ github.event.client_payload.platforms || inputs.platforms }}
@@ -218,13 +251,15 @@ jobs:
             },
             desktop: { ios: false, android: false, desktop: DESKTOP },
             gpui: { ios: false, android: false, desktop: [], gpui: true },
-            all: { ios: true, android: true, desktop: DESKTOP, gpui: true },
+            native: { ios: false, android: false, desktop: [], native: true },
+            all: { ios: true, android: true, desktop: DESKTOP, gpui: true, native: true },
           };
           const chosen = sets[process.env.SELECTOR] ?? {
             ios: true,
             android: true,
             desktop: DESKTOP,
             gpui: true,
+            native: true,
           };
 
           // What each slice leaves on the release. A slice is skipped only when all of it is there.
@@ -234,6 +269,8 @@ jobs:
             ios: [`Paseo-${version}.ipa`],
             android: [`Paseo-${version}.apk`],
             gpui: [`Paseo-${version}-gpui-macos-arm64.dmg`],
+            "native-macos": [`Paseo-Native-${version}-macos-arm64.dmg`],
+            "native-ios": [`Paseo-Native-${version}.ipa`],
             "macos-arm64": [`Paseo-${version}-arm64.dmg`, `Paseo-${version}-macos-arm64.zip`],
             "macos-x64": [`Paseo-${version}-x64.dmg`, `Paseo-${version}-macos-x64.zip`],
             "linux-x64": [
@@ -268,6 +305,13 @@ jobs:
             throw new Error(`${sourceRef} has no GPUI app`);
           }
           const gpui = Boolean(chosen.gpui) && hasGpui && needed("gpui");
+          if (process.env.SELECTOR === "native" && !process.env.NATIVE_SHA) {
+            throw new Error("Cannot read the commit of Paseo Native; see the step before this one");
+          }
+          const native =
+            chosen.native && process.env.NATIVE_SHA
+              ? ["native-macos", "native-ios"].filter((slice) => needed(slice))
+              : [];
           // `since` is set when the run builds the other arch too. That one's manifest then counts for
           // the shared file only once this run has published it: on a rebuild the old one goes away.
           const plannedAt = new Date().toISOString().replace(/\.\d+Z$/, "Z");
@@ -278,7 +322,7 @@ jobs:
               ...target,
               since: all.filter((other) => os(other) === os(target)).length > 1 ? plannedAt : "",
             }));
-          const building = [ios && "ios", android && "android", ...desktop.map((t) => t.name), gpui && "gpui"];
+          const building = [ios && "ios", android && "android", ...desktop.map((t) => t.name), gpui && "gpui", ...native];
           console.error(`Building: ${building.filter(Boolean).join(", ") || "nothing"}`);
 
           console.log(`release_tag=${tag}`);
@@ -287,6 +331,8 @@ jobs:
           console.log(`ios=${ios}`);
           console.log(`android=${android}`);
           console.log(`gpui=${gpui}`);
+          console.log(`native=${native.length > 0}`);
+          console.log(`native_matrix=${JSON.stringify(native)}`);
           console.log(`desktop=${desktop.length > 0}`);
           console.log(`desktop_matrix=${JSON.stringify(desktop)}`);
           // Asked for, even when every slice was skipped: a manifest may still be missing. Tags from
@@ -332,6 +378,7 @@ jobs:
           BUILD_ANDROID: ${{ needs.plan.outputs.android }}
           BUILD_DESKTOP: ${{ needs.plan.outputs.desktop }}
           BUILD_GPUI: ${{ needs.plan.outputs.gpui }}
+          BUILD_NATIVE: ${{ needs.plan.outputs.native }}
         run: |
           set -euo pipefail
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
@@ -373,6 +420,15 @@ jobs:
               echo "It does not update itself. Clear its quarantine flag the same way:"
               echo '```'
               echo 'xattr -dr com.apple.quarantine "/Applications/Paseo GPUI.app"'
+              echo '```'
+            fi
+            if [ "$BUILD_NATIVE" = "true" ]; then
+              echo
+              echo "**Paseo Native** - the \`Paseo-Native-\` files: a SwiftUI app for macOS 26 or later on Apple"
+              echo "silicon, and for iPhone and iPad with iOS 18 or later. It installs next to Paseo and needs"
+              echo "a Paseo daemon that is already running. The ipa is unsigned like the other one. On macOS:"
+              echo '```'
+              echo 'xattr -dr com.apple.quarantine "/Applications/Paseo Native.app"'
               echo '```'
             fi
           } > notes.md
@@ -1213,6 +1269,151 @@ jobs:
         with:
           name: paseo-gpui-macos-arm64-${{ github.run_id }}
           path: ${{ steps.dmg.outputs.path }}
+          if-no-files-found: error
+
+  # Paseo Native, from its own private repo. No other job needs this one. The names start with
+  # `Paseo-Native-`, which is what the app's update check looks for on the release.
+  native:
+    name: ${{ matrix.slice }}
+    needs: [plan, create-release]
+    if: >-
+      ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.native == 'true'
+      && needs.create-release.result != 'failure' && needs.create-release.result != 'cancelled' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        slice: ${{ fromJSON(needs.plan.outputs.native_matrix) }}
+    runs-on: xcode-27
+    timeout-minutes: 120
+    env:
+      RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
+      # The version the app is developed with. The image's default is a newer one.
+      DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
+    steps:
+      - name: Checkout paseo-native
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.NATIVE_REPOSITORY }}
+          ref: ${{ needs.plan.outputs.native_sha }}
+          token: ${{ secrets.PASEO_CHECKOUT_TOKEN }}
+          persist-credentials: false
+
+      # Apple takes no `-<n>` in a version, so v0.23.2-2 is version 0.23.2, build 2.
+      - name: Work out the version
+        run: |
+          set -euo pipefail
+          pin="$(jq -r .version Config/protocol-pin.json)"
+          if [ -n "$RELEASE_TAG" ]; then
+            full="${RELEASE_TAG#v}"
+            version="${full%%-*}"
+            build=0
+            if [ "$version" != "$full" ]; then build="${full#*-}"; fi
+            if [ "$pin" != "$version" ]; then
+              echo "::error::Paseo Native follows fork version $pin, not $version. Move its protocol pin first."
+              exit 1
+            fi
+          else
+            version="$pin"
+            build=0
+            full="$version-dev.$(git rev-parse --short HEAD)"
+          fi
+          {
+            echo "FULL=$full"
+            echo "VERSION=$version"
+            echo "BUILD=$build"
+          } >> "$GITHUB_ENV"
+          echo "Paseo Native $version ($build), file version $full"
+
+      - name: Generate the Xcode project
+        run: |
+          set -euo pipefail
+          brew install xcodegen
+          cat > Config/Local.xcconfig <<EOF
+          PASEO_BUNDLE_ID = io.github.$GITHUB_REPOSITORY_OWNER.paseo-native
+          PASEO_MAC_SIGN_IDENTITY = -
+          PASEO_RELEASES_REPO = $GITHUB_REPOSITORY
+          EOF
+          xcodegen generate
+
+      # This log is public and the source is not: only the compiler's messages are printed.
+      - name: Build
+        env:
+          SLICE: ${{ matrix.slice }}
+        run: |
+          set -euo pipefail
+          if [ "$SLICE" = "native-macos" ]; then
+            args=(-destination 'generic/platform=macOS')
+          else
+            args=(-destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+              CODE_SIGN_IDENTITY= CODE_SIGN_ENTITLEMENTS=)
+          fi
+          log="$RUNNER_TEMP/xcodebuild.txt"
+          if ! xcodebuild -project Paseo.xcodeproj -scheme Paseo -configuration Release \
+            -derivedDataPath build.noindex/rel -skipPackagePluginValidation ARCHS=arm64 \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
+            COMPILER_INDEX_STORE_ENABLE=NO "${args[@]}" build > "$log" 2>&1; then
+            grep -E '(^|[^a-z])error: ' "$log" | sort -u | head -40 >&2 || true
+            exit 1
+          fi
+          tail -1 "$log"
+
+      - name: Package the dmg
+        if: ${{ matrix.slice == 'native-macos' }}
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/stage"
+          app="$stage/Paseo Native.app"
+          mkdir -p "$stage"
+          ditto build.noindex/rel/Build/Products/Release/Paseo.app "$app"
+          codesign --verify --deep --strict "$app"
+          ln -s /Applications "$stage/Applications"
+          out="Paseo-Native-$FULL-macos-arm64.dmg"
+          # hdiutil now and then reports "Resource busy" on hosted runners.
+          for attempt in 1 2 3; do
+            if hdiutil create -quiet -volname "Paseo Native" -srcfolder "$stage" -format UDZO -ov "$out"; then break; fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            sleep 10
+          done
+
+          # A signature can be valid on an app that dies at launch, so run the one in the image.
+          mount="$RUNNER_TEMP/mount"
+          hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mount" "$out"
+          "$mount/Paseo Native.app/Contents/MacOS/Paseo" > "$RUNNER_TEMP/launch.txt" 2>&1 &
+          pid=$!
+          sleep 20
+          if ! kill -0 "$pid"; then
+            echo "::error::The app ended within 20 seconds of its launch."
+            head -20 "$RUNNER_TEMP/launch.txt"
+            exit 1
+          fi
+          kill "$pid"
+          echo "The app was still running after 20 seconds."
+          echo "OUT=$out" >> "$GITHUB_ENV"
+
+      - name: Package the ipa
+        if: ${{ matrix.slice == 'native-ios' }}
+        run: |
+          set -euo pipefail
+          out="Paseo-Native-$FULL.ipa"
+          mkdir Payload
+          ditto build.noindex/rel/Build/Products/Release-iphoneos/Paseo.app Payload/Paseo.app
+          zip -qry "$out" Payload
+          unzip -tq "$out" > /dev/null
+          lipo -info Payload/Paseo.app/Paseo
+          echo "OUT=$out" >> "$GITHUB_ENV"
+
+      - name: Upload to the release
+        if: ${{ env.RELEASE_TAG != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$RELEASE_TAG" "$OUT" --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Upload as an artifact
+        if: ${{ env.RELEASE_TAG == '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: paseo-${{ matrix.slice }}-${{ github.run_id }}
+          path: ${{ env.OUT }}
           if-no-files-found: error
 
   # Checks the updater manifests once all desktop jobs have ended, and publishes what is missing:
