@@ -13,18 +13,13 @@ The source lives in a private repository. This one holds the release workflow, t
 ## What's new
 
 <!-- changelog:start -->
-### v0.23.2-2 (2027-01-01)
+### v0.23.3-1 (2027-01-02)
 
-Based on [Paseo 0.23.2](https://github.com/getpaseo/paseo/releases/tag/v0.23.2).
-
-#### Added
-
-- **Composer:** Hold pasted keys, stash prompts, attach files to answers
-- **Browser:** Apply fingerprint profiles in the daemon's browsers
+Moves to [Paseo 0.23.3](https://github.com/getpaseo/paseo/releases/tag/v0.23.3) from 0.23.2. Upstream's own changes are in its release notes.
 
 #### Fixed
 
-- **DevOps:** Keep earlier edits and sync options on Kubernetes and Argo CD
+- **Vault:** Merge vault_write into the existing secret
 
 Older builds: [CHANGELOG.md](CHANGELOG.md).
 <!-- changelog:end -->
